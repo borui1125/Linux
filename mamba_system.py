@@ -4,10 +4,10 @@ import time
 import threading
 from datetime import datetime, timedelta
 
-import sounddevice as sd
 import speech_recognition as sr
 
 from audio_player import configure_console, play_audio
+from voice_recorder import record_until_silence
 
 configure_console()
 SAMPLE_RATE = 16000
@@ -25,20 +25,14 @@ running = True
 def listen():
     print("\n🎤 正在聆聽...")
 
-    recording = sd.rec(
-        int(SAMPLE_RATE * DURATION),
-        samplerate=SAMPLE_RATE,
-        channels=1,
-        dtype="int16"
-    )
-    sd.wait()
+    recording = record_until_silence(SAMPLE_RATE, DURATION)
 
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as wav:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(SAMPLE_RATE)
-        wav.writeframes(recording.tobytes())
+        wav.writeframes(recording)
 
     buffer.seek(0)
 
