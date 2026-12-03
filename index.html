@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mamba-IoT 控制台</title>
+</head>
+<body>
+  <h1>Mamba-IoT 聲控 LED 控制台</h1>
+  <p>目前 LED 為軟體模擬狀態，尚未連接實體硬體。</p>
+
+  <section aria-labelledby="led-heading">
+    <h2 id="led-heading">LED 控制</h2>
+    <p>目前狀態：<strong id="led-state">讀取中</strong></p>
+    <button id="led-on" type="button">開燈</button>
+    <button id="led-off" type="button">關燈</button>
+  </section>
+
+  <section aria-labelledby="voice-heading">
+    <h2 id="voice-heading">語音控制</h2>
+    <p>先說「老大」喚醒，再說「開燈」或「關燈」。</p>
+    <p>喚醒狀態：<strong id="awake-state">讀取中</strong></p>
+    <button id="voice-button" type="button">開始語音辨識</button>
+    <p>辨識文字：<span id="recognized-text">尚無</span></p>
+  </section>
+
+  <section aria-labelledby="alarm-heading">
+    <h2 id="alarm-heading">鬧鐘</h2>
+    <label for="alarm-time">設定時間：</label>
+    <input id="alarm-time" type="time">
+    <button id="set-alarm" type="button">設定鬧鐘</button>
+    <p>目前鬧鐘：<strong id="alarm-state">未設定</strong></p>
+  </section>
+
+  <section aria-labelledby="timer-heading">
+    <h2 id="timer-heading">倒數計時</h2>
+    <label for="timer-seconds">倒數秒數：</label>
+    <input id="timer-seconds" type="number" min="1" max="86400" step="1" value="10">
+    <button id="set-timer" type="button">開始倒數</button>
+    <p>倒數狀態：<strong id="timer-state">未設定</strong></p>
+    <button id="cancel-timers" type="button">取消鬧鐘與倒數</button>
+  </section>
+
+  <section aria-labelledby="status-heading">
+    <h2 id="status-heading">系統訊息</h2>
+    <p id="message" role="status">連線中……</p>
+  </section>
+
+  <script>
+    const messageElement = document.getElementById("message");
+
+    async function requestJson(path, options) {
+      const response = await fetch(path, options);
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "請求失敗");
+      }
+      return result;
+    }
+
+    async function post(path, payload) {
+      return requestJson(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function showError(error) {
+      messageElement.textContent = "錯誤：" + error.message;
+    }
+
+    async function runAction(action) {
+      try {
+        await action();
+        await refreshStatus();
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    function playSound(filename, message) {
+      const audio = new Audio("/audio/" + encodeURIComponent(filename));
+      audio.play().catch(() => {
+        messageElement.textContent = message + "（此瀏覽器無法播放 AIFF 音效）";
+      });
+    }
+
+    function renderStatus(status) {
+      document.getElementById("led-state").textContent =
+        status.led_on ? "開啟（模擬）" : "關閉（模擬）";
+      document.getElementById("awake-state").textContent =
+        status.awake ? "已喚醒" : "待機中";
+      document.getElementById("alarm-state").textContent =
+        status.alarm_time || "未設定";
+      document.getElementById("timer-state").textContent =
+        status.timer_remaining === null
+          ? "未設定"
+          : "剩餘 " + status.timer_remaining + " 秒";
+      messageElement.textContent = status.message;
+
+      for (const event of status.events) {
+        playSound(event.audio, event.message);
+      }
+    }
+
+    async function refreshStatus() {
+      const status = await requestJson("/api/status");
+      renderStatus(status);
+    }
+
+    document.getElementById("led-on").addEventListener("click", () => {
+      runAction(() => post("/api/led", { on: true }));
+    });
+    document.getElementById("led-off").addEventListener("click", () => {
+      runAction(() => post("/api/led", { on: false }));
+    });
+    document.getElementById("set-alarm").addEventListener("click", () => {
+      const time = document.getElementById("alarm-time").value;
+      runAction(() => post("/api/alarm", { time }));
+    });
+    document.getElementById("set-timer").addEventListener("click", () => {
+      const seconds = Number(document.getElementById("timer-seconds").value);
+      runAction(() => post("/api/timer", { seconds }));
+    });
+    document.getElementById("cancel-timers").addEventListener("click", () => {
+      runAction(() => post("/api/cancel", {}));
+    });
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voiceButton = document.getElementById("voice-button");
+
+    if (!SpeechRecognition) {
+      voiceButton.disabled = true;
+      voiceButton.textContent = "此瀏覽器不支援語音辨識";
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "zh-TW";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      voiceButton.addEventListener("click", () => recognition.start());
+      recognition.onstart = () => {
+        voiceButton.disabled = true;
+        voiceButton.textContent = "正在聆聽……";
+      };
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById("recognized-text").textContent = text;
+        runAction(() => post("/api/voice", { text }));
+      };
+      recognition.onerror = (event) => {
+        showError(new Error("語音辨識失敗：" + event.error));
+      };
+      recognition.onend = () => {
+        voiceButton.disabled = false;
+        voiceButton.textContent = "開始語音辨識";
+      };
+    }
+
+    refreshStatus().catch(showError);
+    window.setInterval(() => refreshStatus().catch(showError), 1000);
+  </script>
+</body>
+</html>
