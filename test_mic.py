@@ -3,6 +3,10 @@ import sounddevice as sd
 import numpy as np
 import wave
 
+from audio_player import configure_console
+
+configure_console()
+
 SAMPLE_RATE = 16000
 DURATION = 5
 

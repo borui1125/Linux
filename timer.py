@@ -1,7 +1,9 @@
 import threading
-import subprocess
 from pathlib import Path
 
+from audio_player import configure_console, play_audio
+
+configure_console()
 audio_path = Path(__file__).parent / "audio" / "timer.aiff"
 
 timer = None
@@ -17,7 +19,7 @@ def time_up():
     print("\n🔔 倒數結束！時間到了！")
 
     if audio_path.exists():
-        subprocess.run(["afplay", str(audio_path)])
+        play_audio(audio_path.name)
     else:
         print("找不到 timer.aiff")
 

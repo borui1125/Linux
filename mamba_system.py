@@ -2,16 +2,16 @@ import io
 import wave
 import time
 import threading
-import subprocess
-from pathlib import Path
 from datetime import datetime, timedelta
 
 import sounddevice as sd
 import speech_recognition as sr
 
+from audio_player import configure_console, play_audio
+
+configure_console()
 SAMPLE_RATE = 16000
 DURATION = 4
-AUDIO_DIR = Path(__file__).parent / "audio"
 
 recognizer = sr.Recognizer()
 led_on = False
@@ -20,14 +20,6 @@ alarm_time = None
 timer_deadline = None
 lock = threading.Lock()
 running = True
-
-
-def play_audio(filename):
-    path = AUDIO_DIR / filename
-    if path.exists():
-        subprocess.run(["afplay", str(path)])
-    else:
-        print(f"找不到音效：{filename}")
 
 
 def listen():
@@ -208,7 +200,7 @@ try:
             elif "開燈" in text:
                 led_on = True
                 print("💡 LED 已開啟（模擬）")
-                play_audio("open.aiff")
+                play_audio("man.mp3")
                 awake = False
 
             elif "關燈" in text:
