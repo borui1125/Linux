@@ -1,0 +1,47 @@
+
+#!/usr/sbin/nft -f
+
+add table inet mamba_filter
+delete table inet mamba_filter
+
+# 切換橋接後再填寫實際 IP
+define ADMIN_IP = __ADMIN_IP__
+define PHONE_IP = __PHONE_IP__
+
+table inet mamba_filter {
+
+    chain input {
+        type filter hook input priority 0;
+        policy drop;
+
+        # 允許本機通訊
+        iifname "lo" accept
+
+        # 阻擋無效封包
+        ct state invalid drop
+
+        # 允許已建立的連線
+        ct state established,related accept
+
+        # 允許網路診斷
+        ip protocol icmp accept
+        meta l4proto ipv6-icmp accept
+
+        # 允許 DHCP
+        udp sport 67 udp dport 68 accept
+        udp sport 547 udp dport 546 accept
+
+        ip saddr $ADMIN_IP tcp dport 22 counter accept
+	ip saddr { $ADMIN_IP, $PHONE_IP } tcp dport 80 counter accept	
+
+
+        # 阻擋外部存取 Python 後端
+        tcp dport 8000 counter drop
+
+        # 阻擋測試通訊埠
+        tcp dport 8080 counter drop
+
+        # 阻擋其他入站連線
+        counter drop
+    }
+}

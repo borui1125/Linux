@@ -1,0 +1,14 @@
+
+[Unit]
+Description=Mamba IoT nftables Firewall
+After=nftables.service
+Before=docker.service nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/mamba-firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/mamba-firewall.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
