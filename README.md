@@ -2,7 +2,7 @@
 
 ## 專案目標
 
-本專案預計製作一個 IoT 聲控 LED 系統：使用者透過語音喚醒系統並下達開燈或關燈指令，系統控制 LED，並提供音效或訊息回饋。命令列主程式與音效播放已改為 Windows 可用，並以可在 Raspberry Pi 安裝的 Python 套件實作跨平台音效播放。`mp3/man.mp3` 僅作為 LED 開燈後的喇叭回饋音，不參與麥克風收音或語音辨識。
+本專案預計製作一個 IoT 聲控 LED 系統：使用者透過語音喚醒系統並下達開燈或關燈指令，系統控制 LED，並提供音效或訊息回饋。命令列主程式與音效播放已改為 Windows 可用，並以可在 Raspberry Pi 安裝的 Python 套件實作跨平台音效播放。語音喚醒與開關燈回饋音效使用 `mp3/` 內的 MP3 檔案，不參與麥克風收音或語音辨識。
 
 目前資料夾已有語音辨識、喚醒詞、開關燈指令、音效，以及鬧鐘和倒數計時等功能雛形。不過 LED 目前仍是由程式變數模擬，尚未連接實體硬體。
 
@@ -19,8 +19,10 @@
 | `timer.py` | 獨立的倒數計時程式。 |
 | `voice.py` | 麥克風錄音與 Google 語音辨識測試。 |
 | `test_mic.py` | 麥克風錄音測試，會產生 `test.wav`。 |
-| `audio/` | 喚醒、關燈、鬧鐘與計時器使用的 AIFF 音效。 |
-| `mp3/man.mp3` | 僅在 LED 開燈後由喇叭播放的回饋音效。 |
+| `audio/` | 鬧鐘與計時器使用的 AIFF 音效。 |
+| `mp3/man.mp3` | 說出「老大」喚醒系統時播放。 |
+| `mp3/what.mp3` | 說出「開燈」時播放。 |
+| `mp3/manbaout.mp3` | 說出「關燈」時播放。 |
 
 ## 聲控流程
 
@@ -30,12 +32,12 @@
 2. 將錄音交給 `SpeechRecognition`，呼叫 Google 語音辨識服務辨識繁體中文。
 3. 系統待機時等待「老大」作為喚醒詞。
 4. 喚醒後辨識「開燈」、「關燈」或「取消」等指令。
-5. 更新程式中的 `led_on` 狀態；開燈時喇叭播放 `mp3/man.mp3`，其他音效維持各自的音檔。
+5. 更新程式中的 `led_on` 狀態；喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`。
 
 ## 目前限制與注意事項
 
 - **尚未控制實體 LED：** `led_on = True/False` 只是軟體狀態，畫面上的「LED 已開啟（模擬）」也只是文字回應。
-- **音效播放：** 命令列程式透過 `soundfile` 和 `sounddevice` 播放音效，避免依賴 macOS 專用的 `afplay`。開燈時播放 `mp3/man.mp3`，其他提醒音效沿用 `audio/` 內的 AIFF 檔案。
+- **音效播放：** 命令列程式透過 `soundfile` 和 `sounddevice` 播放音效，避免依賴 macOS 專用的 `afplay`。喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`；鬧鐘與計時器提醒音沿用 `audio/` 內的 AIFF 檔案。
 - **語音辨識需要網路：** Google 語音辨識服務需要網路連線；網路不通時，程式會回報辨識服務連線錯誤。
 - **麥克風套件：** 聲控相關程式會用到 `sounddevice` 和 `SpeechRecognition`；`test_mic.py` 另外使用 `numpy`。套件已列於 `requirements.txt`。Raspberry Pi 若無法初始化麥克風，需先安裝 PortAudio 系統套件並確認麥克風裝置。
 - **功能有部分重複：** `main.py` 是鍵盤模擬，`mamba.py` 是聲控版，`mamba_system.py` 是整合版。建議確認主要展示入口，其他檔案保留為獨立測試用途。
@@ -47,7 +49,7 @@
 | 套件 | 用途 |
 | --- | --- |
 | `sounddevice` | 從實體麥克風錄音，並透過電腦／樹莓派的音訊裝置播放音效。 |
-| `soundfile` | 解碼 `mp3/man.mp3` 和 `audio/` 內的 AIFF 音效。 |
+| `soundfile` | 解碼 `mp3/` 內的 MP3 和 `audio/` 內的 AIFF 音效。 |
 | `SpeechRecognition` | 將麥克風錄音送至 Google 語音辨識服務；需要網路。 |
 | `numpy` | `test_mic.py` 錄音測試使用；亦為音訊套件的相依套件。 |
 
@@ -104,7 +106,7 @@ python main.py
 
 ## 網頁控制台
 
-`index.html` 提供 LED 模擬開關、瀏覽器語音辨識、鬧鐘和倒數計時操作。`web_app.py` 使用 Python 標準函式庫提供本機 API，不需額外安裝 Python 套件。若瀏覽器不支援資料夾中的 AIFF 音效，網頁會嘗試使用瀏覽器語音合成播報回饋訊息。
+`index.html` 提供 LED 模擬開關、瀏覽器語音辨識、鬧鐘和倒數計時操作。`web_app.py` 使用 Python 標準函式庫提供本機 API，不需額外安裝 Python 套件。若瀏覽器無法播放音效，網頁會嘗試使用瀏覽器語音合成播報回饋訊息。
 
 原有的 `mamba.py`、`alarm.py` 和 `timer.py` 是啟動後直接進入終端機互動迴圈的獨立程式，不能直接匯入網頁伺服器使用。因此網頁版在 `web_app.py` 提供相同的喚醒／LED 模擬、鬧鐘和倒數控制邏輯；語音辨識則由瀏覽器處理，再把辨識文字送到 Python API。
 
@@ -114,7 +116,7 @@ python main.py
 .\.venv\Scripts\python.exe web_app.py
 ```
 
-服務啟動後，以 Chrome 或 Edge 開啟 <http://127.0.0.1:8000>。網頁語音控制由瀏覽器的 Web Speech API 處理，需允許瀏覽器使用麥克風；開燈回饋音為 `mp3/man.mp3`。LED 仍是模擬狀態，尚未連接實體硬體。結束服務時，在執行中的終端機按 `Ctrl+C`。
+服務啟動後，以 Chrome 或 Edge 開啟 <http://127.0.0.1:8000>。網頁語音控制由瀏覽器的 Web Speech API 處理，需允許瀏覽器使用麥克風；喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`。LED 仍是模擬狀態，尚未連接實體硬體。結束服務時，在執行中的終端機按 `Ctrl+C`。
 
 ## 總結
 

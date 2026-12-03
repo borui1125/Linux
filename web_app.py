@@ -24,9 +24,9 @@ state = {
 state_lock = threading.Lock()
 
 SOUND_FILES = {
-    "wake": "man.aiff",
-    "led_on": "man.mp3",
-    "led_off": "close.aiff",
+    "wake": "man.mp3",
+    "led_on": "what.mp3",
+    "led_off": "manbaout.mp3",
     "alarm": "alarm.aiff",
     "timer": "timer.aiff",
 }
@@ -39,7 +39,7 @@ def add_event(kind, message):
 
 
 def sound_path(filename):
-    if filename == "man.mp3":
+    if filename.lower().endswith(".mp3"):
         return ROOT / "mp3" / filename
     return AUDIO_DIR / filename
 

@@ -13,17 +13,17 @@ while True:
 
     if command == "老大":
         print("🔊 播放喚醒音效")
-        play_audio("man.aiff")
+        play_audio("man.mp3")
 
     elif command == "開燈":
         led_on = True
         print("💡 LED 已開啟")
-        play_audio("man.mp3")
+        play_audio("what.mp3")
 
     elif command == "關燈":
         led_on = False
         print("🌙 LED 已關閉")
-        play_audio("close.aiff")
+        play_audio("manbaout.mp3")
 
     elif command == "狀態":
         print("LED 狀態：", "開啟" if led_on else "關閉")

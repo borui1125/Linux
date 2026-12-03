@@ -20,7 +20,7 @@ def configure_console():
 
 
 def play_audio(filename):
-    if filename == "man.mp3":
+    if filename.lower().endswith(".mp3"):
         path = MP3_DIR / filename
     else:
         path = AUDIO_DIR / filename

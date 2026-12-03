@@ -78,7 +78,7 @@ try:
             if "老大" in text:
                 awake = True
                 print("👋 老大，我在！")
-                play_audio("man.aiff")
+                play_audio("man.mp3")
 
             else:
                 print("💤 尚未喚醒，忽略指令")
@@ -91,13 +91,13 @@ try:
             elif "開燈" in text:
                 led_on = True
                 print("💡 LED 已開啟（模擬）")
-                play_audio("man.mp3")
+                play_audio("what.mp3")
                 awake = False
 
             elif "關燈" in text:
                 led_on = False
                 print("🌙 LED 已關閉（模擬）")
-                play_audio("close.aiff")
+                play_audio("manbaout.mp3")
                 awake = False
 
             elif "取消" in text:

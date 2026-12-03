@@ -87,7 +87,7 @@
     function playSound(filename, message) {
       const audio = new Audio("/audio/" + encodeURIComponent(filename));
       audio.play().catch(() => {
-        messageElement.textContent = message + "（此瀏覽器無法播放 AIFF 音效）";
+        messageElement.textContent = message + "（此瀏覽器無法播放音效）";
         if ("speechSynthesis" in window) {
           const announcement = new SpeechSynthesisUtterance(message);
           announcement.lang = "zh-TW";
