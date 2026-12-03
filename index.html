@@ -9,6 +9,11 @@
   <h1>Mamba-IoT 聲控 LED 控制台</h1>
   <p>目前 LED 為軟體模擬狀態，尚未連接實體硬體。</p>
 
+  <section aria-labelledby="clock-heading">
+    <h2 id="clock-heading">系統時間</h2>
+    <p><strong id="clock">讀取中</strong></p>
+  </section>
+
   <section aria-labelledby="led-heading">
     <h2 id="led-heading">LED 控制</h2>
     <p>目前狀態：<strong id="led-state">讀取中</strong></p>
@@ -82,11 +87,17 @@
     function playSound(filename, message) {
       const audio = new Audio("/audio/" + encodeURIComponent(filename));
       audio.play().catch(() => {
-        messageElement.textContent = message + "（此瀏覽器無法播放 AIFF 音效）";
+        messageElement.textContent = message + "（此瀏覽器無法播放音效）";
+        if ("speechSynthesis" in window) {
+          const announcement = new SpeechSynthesisUtterance(message);
+          announcement.lang = "zh-TW";
+          window.speechSynthesis.speak(announcement);
+        }
       });
     }
 
     function renderStatus(status) {
+      document.getElementById("clock").textContent = status.current_time;
       document.getElementById("led-state").textContent =
         status.led_on ? "開啟（模擬）" : "關閉（模擬）";
       document.getElementById("awake-state").textContent =

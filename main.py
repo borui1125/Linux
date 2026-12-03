@@ -1,39 +1,29 @@
 from datetime import datetime
-from pathlib import Path
-import subprocess
+from audio_player import configure_console, play_audio
 
+configure_console()
 led_on = False
-audio_dir = Path(__file__).parent / "audio"
-
-
-def play_audio(filename):
-    path = audio_dir / filename
-
-    if path.exists():
-        subprocess.run(["afplay", str(path)])
-    else:
-        print(f"找不到音效：{filename}")
 
 
 print("=== Mamba IoT 智慧聲控系統 ===")
-print("目前使用 Mac 模擬模式")
+print("目前使用鍵盤模擬模式（LED 尚未連接實體硬體）")
 
 while True:
     command = input("\n請輸入指令：").strip()
 
     if command == "老大":
         print("🔊 播放喚醒音效")
-        play_audio("man.aiff")
+        play_audio("man.mp3")
 
     elif command == "開燈":
         led_on = True
         print("💡 LED 已開啟")
-        play_audio("open.aiff")
+        play_audio("what.mp3")
 
     elif command == "關燈":
         led_on = False
         print("🌙 LED 已關閉")
-        play_audio("close.aiff")
+        play_audio("manbaout.mp3")
 
     elif command == "狀態":
         print("LED 狀態：", "開啟" if led_on else "關閉")

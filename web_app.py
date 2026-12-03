@@ -24,9 +24,9 @@ state = {
 state_lock = threading.Lock()
 
 SOUND_FILES = {
-    "wake": "man.aiff",
-    "led_on": "open.aiff",
-    "led_off": "close.aiff",
+    "wake": "man.mp3",
+    "led_on": "what.mp3",
+    "led_off": "manbaout.mp3",
     "alarm": "alarm.aiff",
     "timer": "timer.aiff",
 }
@@ -34,8 +34,14 @@ SOUND_FILES = {
 
 def add_event(kind, message):
     sound = SOUND_FILES.get(kind)
-    if sound and (AUDIO_DIR / sound).is_file():
+    if sound and sound_path(sound).is_file():
         state["events"].append({"audio": sound, "message": message})
+
+
+def sound_path(filename):
+    if filename.lower().endswith(".mp3"):
+        return ROOT / "mp3" / filename
+    return AUDIO_DIR / filename
 
 
 def scheduler():
@@ -64,6 +70,7 @@ def current_status(consume_events=False):
     with state_lock:
         timer_deadline = state["timer_deadline"]
         result = {
+            "current_time": datetime.now().strftime("%H:%M:%S"),
             "led_on": state["led_on"],
             "awake": state["awake"],
             "alarm_time": (
@@ -110,12 +117,15 @@ class MambaHandler(BaseHTTPRequestHandler):
         elif path == "/api/status":
             self.send_json(200, current_status(consume_events=True))
         elif path.startswith("/audio/"):
-            filename = path.removeprefix("/audio/")
+            filename = path[len("/audio/"):]
             if filename not in SOUND_FILES.values():
                 self.send_json(404, {"error": "找不到音效"})
                 return
-            audio_path = AUDIO_DIR / filename
-            self.send_file(audio_path, mimetypes.guess_type(filename)[0] or "audio/aiff")
+            audio_path = sound_path(filename)
+            self.send_file(
+                audio_path,
+                mimetypes.guess_type(filename)[0] or "audio/aiff",
+            )
         else:
             self.send_json(404, {"error": "找不到此頁面"})
 

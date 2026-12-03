@@ -1,9 +1,11 @@
 
 from datetime import datetime, timedelta
 from pathlib import Path
-import subprocess
 import threading
 
+from audio_player import configure_console, play_audio
+
+configure_console()
 audio_path = Path(__file__).parent / "audio" / "alarm.aiff"
 
 alarm_time = None
@@ -13,7 +15,7 @@ alarm_lock = threading.Lock()
 def play_alarm():
     if audio_path.exists():
         print("\n🔔 鬧鐘響了！該起床了！")
-        subprocess.run(["afplay", str(audio_path)])
+        play_audio(audio_path.name)
     else:
         print("找不到鬧鐘音效！")
 

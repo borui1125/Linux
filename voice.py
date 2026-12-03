@@ -5,6 +5,10 @@ import wave
 import sounddevice as sd
 import speech_recognition as sr
 
+from audio_player import configure_console
+
+configure_console()
+
 SAMPLE_RATE = 16000
 DURATION = 5
 

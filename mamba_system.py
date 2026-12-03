@@ -2,16 +2,16 @@ import io
 import wave
 import time
 import threading
-import subprocess
-from pathlib import Path
 from datetime import datetime, timedelta
 
-import sounddevice as sd
 import speech_recognition as sr
 
+from audio_player import configure_console, play_audio
+from voice_recorder import record_until_silence
+
+configure_console()
 SAMPLE_RATE = 16000
 DURATION = 4
-AUDIO_DIR = Path(__file__).parent / "audio"
 
 recognizer = sr.Recognizer()
 led_on = False
@@ -22,31 +22,17 @@ lock = threading.Lock()
 running = True
 
 
-def play_audio(filename):
-    path = AUDIO_DIR / filename
-    if path.exists():
-        subprocess.run(["afplay", str(path)])
-    else:
-        print(f"找不到音效：{filename}")
-
-
 def listen():
     print("\n🎤 正在聆聽...")
 
-    recording = sd.rec(
-        int(SAMPLE_RATE * DURATION),
-        samplerate=SAMPLE_RATE,
-        channels=1,
-        dtype="int16"
-    )
-    sd.wait()
+    recording = record_until_silence(SAMPLE_RATE, DURATION)
 
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as wav:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(SAMPLE_RATE)
-        wav.writeframes(recording.tobytes())
+        wav.writeframes(recording)
 
     buffer.seek(0)
 
@@ -197,7 +183,7 @@ try:
             if "老大" in text:
                 awake = True
                 print("👋 老大，我在！")
-                play_audio("man.aiff")
+                play_audio("man.mp3")
             else:
                 print("💤 尚未喚醒，忽略指令")
 
@@ -208,13 +194,13 @@ try:
             elif "開燈" in text:
                 led_on = True
                 print("💡 LED 已開啟（模擬）")
-                play_audio("open.aiff")
+                play_audio("what.mp3")
                 awake = False
 
             elif "關燈" in text:
                 led_on = False
                 print("🌙 LED 已關閉（模擬）")
-                play_audio("close.aiff")
+                play_audio("manbaout.mp3")
                 awake = False
 
             elif "取消" in text:
