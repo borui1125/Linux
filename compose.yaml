@@ -1,0 +1,19 @@
+
+services:
+  mamba:
+    build: .
+    image: mamba-iot:local
+    container_name: mamba-iot
+
+    network_mode: host
+
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Taipei
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
