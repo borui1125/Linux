@@ -17,37 +17,88 @@ echo "================================"
 # 1. Network configuration
 read -rp "Admin computer IP: " ADMIN_IP
 read -rp "Phone IP: " PHONE_IP
+read -rp "Server IP: " SERVER_IP
 
-# 2. Install dependencies
-echo "[1/7] Installing dependencies..."
+# 2. Validate IP addresses
+python3 - "$ADMIN_IP" "$PHONE_IP" "$SERVER_IP" <<'PY'
+import ipaddress
+import sys
+
+admin, phone, server = [
+    ipaddress.IPv4Address(value)
+    for value in sys.argv[1:]
+]
+
+if admin == server or phone == server:
+    sys.exit("Error: Client IP cannot equal server IP.")
+PY
+
+# Check server IP
+if ! ip -4 -o addr show | awk '{print $4}' \
+    | cut -d/ -f1 | grep -Fx "$SERVER_IP" >/dev/null; then
+    echo "Error: Server IP does not belong to this device."
+    exit 1
+fi
+
+# Check SSH source when available
+if [[ -n "${SSH_CONNECTION:-}" ]]; then
+    SSH_CLIENT_IP="${SSH_CONNECTION%% *}"
+
+    if [[ "$ADMIN_IP" != "$SSH_CLIENT_IP" ]]; then
+        echo "Error: Admin IP differs from SSH source."
+        echo "Current SSH source: $SSH_CLIENT_IP"
+        exit 1
+    fi
+fi
+
+# 3. Install dependencies
+echo "[1/8] Installing dependencies..."
 
 apt-get update
-apt-get install -y nginx nftables curl python3 openssh-server
+apt-get install -y \
+    nginx nftables curl python3 \
+    openssh-server openssl
 
 if ! command -v docker >/dev/null 2>&1; then
     apt-get install -y docker.io
 fi
 
 if ! docker compose version >/dev/null 2>&1; then
-    if apt-cache show docker-compose-v2 >/dev/null 2>&1; then
-        apt-get install -y docker-compose-v2
-    else
-        echo "Please install Docker Compose v2 first."
-        exit 1
-    fi
+    for PACKAGE in docker-compose-v2 \
+        docker-compose-plugin docker-compose; do
+
+        VERSION=$(apt-cache policy "$PACKAGE" \
+            | awk '/Candidate:/ {print $2}')
+
+        if [[ -z "$VERSION" || "$VERSION" == "(none)" ]]; then
+            continue
+        fi
+
+        if [[ "$PACKAGE" == "docker-compose" ]] &&
+           ! dpkg --compare-versions "${VERSION#*:}" ge 2; then
+            continue
+        fi
+
+        if apt-get install -y "$PACKAGE"; then
+            if docker compose version >/dev/null 2>&1; then
+                break
+            fi
+        fi
+    done
 fi
 
-# 3. Validate IP addresses
-python3 - "$ADMIN_IP" "$PHONE_IP" <<'PY'
-import ipaddress
-import sys
+if ! docker compose version >/dev/null 2>&1; then
+    echo "Error: Docker Compose plugin is unavailable."
+    exit 1
+fi
 
-for value in sys.argv[1:]:
-    ipaddress.IPv4Address(value)
-PY
+# 4. Generate HTTPS certificate
+echo "[2/8] Generating TLS certificate..."
 
-# 4. Configure firewall
-echo "[2/7] Configuring firewall..."
+bash ./generate-cert.sh "$SERVER_IP"
+
+# 5. Configure firewall
+echo "[3/8] Configuring firewall..."
 
 TEMP_FILE=$(mktemp)
 trap 'rm -f "$TEMP_FILE"' EXIT
@@ -59,13 +110,15 @@ sed \
 
 nft -c -f "$TEMP_FILE"
 
-install -m 644 "$TEMP_FILE" /etc/mamba-firewall.nft
+install -m 644 "$TEMP_FILE" \
+    /etc/mamba-firewall.nft
 
-install -m 644 deployment/mamba-firewall.service \
+install -m 644 \
+    deployment/mamba-firewall.service \
     /etc/systemd/system/mamba-firewall.service
 
-# 5. Configure Nginx
-echo "[3/7] Configuring Nginx..."
+# 6. Configure Nginx
+echo "[4/8] Configuring Nginx..."
 
 install -m 644 deployment/nginx.conf \
     /etc/nginx/sites-available/mamba-iot
@@ -77,8 +130,8 @@ rm -f /etc/nginx/sites-enabled/default
 
 nginx -t
 
-# 6. Enable system services
-echo "[4/7] Enabling services..."
+# 7. Enable system services
+echo "[5/8] Enabling services..."
 
 systemctl daemon-reload
 
@@ -89,32 +142,47 @@ systemctl enable --now docker
 systemctl enable --now nginx
 systemctl enable --now ssh
 
-# 7. Build and start container
-echo "[5/7] Starting Docker container..."
+# 8. Build and start container
+echo "[6/8] Starting Docker container..."
 
+docker compose config --quiet
 docker compose up -d --build
 
-# 8. Reload Nginx
-echo "[6/7] Reloading Nginx..."
+# 9. Reload Nginx
+echo "[7/8] Reloading Nginx..."
 
 systemctl reload nginx
 
-# 9. Health check
-echo "[7/7] Checking application..."
+# 10. Health checks
+echo "[8/8] Checking application..."
+
+echo "Testing HTTP..."
 
 curl --fail --show-error \
     --retry 10 \
     --retry-connrefused \
     --retry-delay 2 \
+    --max-time 10 \
     http://127.0.0.1/api/status
+
+echo
+echo "Testing HTTPS..."
+
+curl --fail --show-error \
+    --retry 10 \
+    --retry-connrefused \
+    --retry-delay 2 \
+    --max-time 10 \
+    --cacert /etc/nginx/ssl/ca.crt \
+    "https://$SERVER_IP/api/status"
 
 echo
 echo "================================"
 echo "    Installation completed!"
 echo "================================"
 
-echo "Available IP addresses:"
-hostname -I
+echo "HTTP:  http://$SERVER_IP"
+echo "HTTPS: https://$SERVER_IP"
+echo "Root CA: /etc/nginx/ssl/ca.crt"
 
 docker compose ps
-

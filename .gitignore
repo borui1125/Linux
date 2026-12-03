@@ -1,0 +1,17 @@
+# TLS certificates and private keys
+*.key
+*.pem
+*.crt
+*.cer
+*.csr
+*.srl
+mamba-tls/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example

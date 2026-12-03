@@ -32,7 +32,7 @@ table inet mamba_filter {
         udp sport 547 udp dport 546 accept
 
         ip saddr $ADMIN_IP tcp dport 22 counter accept
-	ip saddr { $ADMIN_IP, $PHONE_IP } tcp dport 80 counter accept	
+	ip saddr { $ADMIN_IP, $PHONE_IP } tcp dport { 80, 443 } counter accept
 
 
         # 阻擋外部存取 Python 後端
