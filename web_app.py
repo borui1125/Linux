@@ -1,4 +1,5 @@
 import json
+import os
 import mimetypes
 import threading
 import time
@@ -22,6 +23,48 @@ state = {
     "message": "系統已啟動",
 }
 state_lock = threading.Lock()
+
+GPIO_ENABLED = os.getenv("GPIO_ENABLED", "0") == "1"
+hardware_led = None
+gpio_factory = None
+
+
+class GPIOControlError(RuntimeError):
+    pass
+
+
+def init_gpio():
+    global hardware_led, gpio_factory
+
+    if GPIO_ENABLED:
+        from gpiozero import LED
+        from gpiozero.pins.lgpio import LGPIOFactory
+
+        gpio_factory = LGPIOFactory(chip=0)
+        hardware_led = LED(
+            17,
+            pin_factory=gpio_factory,
+            initial_value=False
+        )
+        print("實體 GPIO17 已啟用")
+    else:
+        print("LED 模擬模式")
+
+
+def apply_led(on):
+    if hardware_led is not None:
+        try:
+            hardware_led.value = int(on)
+        except Exception as error:
+            raise GPIOControlError("GPIO 控制失敗") from error
+
+    state["led_on"] = on
+    mode = "（實體）" if GPIO_ENABLED else "（模擬）"
+    state["message"] = (
+        "LED 已開啟" if on else "LED 已關閉"
+    ) + mode
+    add_event("led_on" if on else "led_off", state["message"])
+
 
 SOUND_FILES = {
     "wake": "man.mp3",
@@ -153,6 +196,8 @@ class MambaHandler(BaseHTTPRequestHandler):
             self.send_json(200, current_status())
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
+        except GPIOControlError as error:
+            self.send_json(503, {"error": str(error)})
 
     def set_led(self, data):
         led_on = data.get("on")
@@ -160,9 +205,7 @@ class MambaHandler(BaseHTTPRequestHandler):
             raise ValueError("LED 狀態必須是開啟或關閉")
 
         with state_lock:
-            state["led_on"] = led_on
-            state["message"] = "LED 已開啟（模擬）" if led_on else "LED 已關閉（模擬）"
-            add_event("led_on" if led_on else "led_off", state["message"])
+            apply_led(led_on)
 
     def handle_voice(self, data):
         text = data.get("text")
@@ -183,15 +226,11 @@ class MambaHandler(BaseHTTPRequestHandler):
             if "開燈" in text and "關燈" in text:
                 state["message"] = "同時偵測到開燈與關燈，請重新說一次"
             elif "開燈" in text:
-                state["led_on"] = True
+                apply_led(True)
                 state["awake"] = False
-                state["message"] = "LED 已開啟（模擬）"
-                add_event("led_on", state["message"])
             elif "關燈" in text:
-                state["led_on"] = False
+                apply_led(False)
                 state["awake"] = False
-                state["message"] = "LED 已關閉（模擬）"
-                add_event("led_off", state["message"])
             elif "取消" in text:
                 state["awake"] = False
                 state["message"] = "已取消本次操作"
@@ -255,6 +294,7 @@ class MambaHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    init_gpio()
     threading.Thread(target=scheduler, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), MambaHandler)
     print(f"Mamba-IoT 網頁控制台：http://{HOST}:{PORT}")
@@ -265,3 +305,8 @@ if __name__ == "__main__":
         print("\n系統已安全結束")
     finally:
         server.server_close()
+        if hardware_led is not None:
+            hardware_led.off()
+            hardware_led.close()
+        if gpio_factory is not None:
+            gpio_factory.close()
