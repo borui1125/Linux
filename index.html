@@ -7,7 +7,7 @@
 </head>
 <body>
   <h1>Mamba-IoT 聲控 LED 控制台</h1>
-  <p>目前 LED 為軟體模擬狀態，尚未連接實體硬體。</p>
+  <p id="led-mode">LED 控制模式讀取中</p>
 
   <section aria-labelledby="clock-heading">
     <h2 id="clock-heading">系統時間</h2>
@@ -99,7 +99,11 @@
     function renderStatus(status) {
       document.getElementById("clock").textContent = status.current_time;
       document.getElementById("led-state").textContent =
-        status.led_on ? "開啟（模擬）" : "關閉（模擬）";
+        status.led_on ? "開啟" : "關閉";
+      document.getElementById("led-mode").textContent =
+        status.led_mode === "ws281x"
+          ? "LED 控制模式：WS2812B 實體燈環"
+          : "LED 控制模式：軟體模擬";
       document.getElementById("awake-state").textContent =
         status.awake ? "已喚醒" : "待機中";
       document.getElementById("alarm-state").textContent =

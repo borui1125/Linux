@@ -7,6 +7,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from led_controller import LedControllerError, led_controller
+
 
 ROOT = Path(__file__).parent
 AUDIO_DIR = ROOT / "audio"
@@ -72,6 +74,7 @@ def current_status(consume_events=False):
         result = {
             "current_time": datetime.now().strftime("%H:%M:%S"),
             "led_on": state["led_on"],
+            "led_mode": led_controller.mode,
             "awake": state["awake"],
             "alarm_time": (
                 state["alarm_time"].strftime("%Y-%m-%d %H:%M")
@@ -153,6 +156,8 @@ class MambaHandler(BaseHTTPRequestHandler):
             self.send_json(200, current_status())
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
+        except LedControllerError as error:
+            self.send_json(503, {"error": str(error)})
 
     def set_led(self, data):
         led_on = data.get("on")
@@ -160,8 +165,9 @@ class MambaHandler(BaseHTTPRequestHandler):
             raise ValueError("LED 狀態必須是開啟或關閉")
 
         with state_lock:
+            led_controller.set_power(led_on)
             state["led_on"] = led_on
-            state["message"] = "LED 已開啟（模擬）" if led_on else "LED 已關閉（模擬）"
+            state["message"] = "LED 已開啟" if led_on else "LED 已關閉"
             add_event("led_on" if led_on else "led_off", state["message"])
 
     def handle_voice(self, data):
@@ -183,14 +189,16 @@ class MambaHandler(BaseHTTPRequestHandler):
             if "開燈" in text and "關燈" in text:
                 state["message"] = "同時偵測到開燈與關燈，請重新說一次"
             elif "開燈" in text:
+                led_controller.set_power(True)
                 state["led_on"] = True
                 state["awake"] = False
-                state["message"] = "LED 已開啟（模擬）"
+                state["message"] = "LED 已開啟"
                 add_event("led_on", state["message"])
             elif "關燈" in text:
+                led_controller.set_power(False)
                 state["led_on"] = False
                 state["awake"] = False
-                state["message"] = "LED 已關閉（模擬）"
+                state["message"] = "LED 已關閉"
                 add_event("led_off", state["message"])
             elif "取消" in text:
                 state["awake"] = False
@@ -259,9 +267,11 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), MambaHandler)
     print(f"Mamba-IoT 網頁控制台：http://{HOST}:{PORT}")
     print("按 Ctrl+C 結束服務")
+    print("LED 控制模式：", "WS2812B" if led_controller.mode == "ws281x" else "模擬")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n系統已安全結束")
     finally:
         server.server_close()
+        led_controller.close()

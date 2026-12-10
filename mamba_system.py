@@ -8,6 +8,7 @@ import speech_recognition as sr
 
 from audio_player import configure_console, play_audio
 from voice_recorder import record_until_silence
+from led_controller import LedControllerError, led_controller
 
 configure_console()
 SAMPLE_RATE = 16000
@@ -166,6 +167,7 @@ threading.Thread(target=command_input, daemon=True).start()
 
 print("\n=== Mamba-IoT 整合系統 ===")
 print("請說「老大」喚醒語音控制")
+print("LED 控制模式：", "WS2812B" if led_controller.mode == "ws281x" else "模擬")
 
 try:
     while True:
@@ -192,14 +194,24 @@ try:
                 print("⚠️ 指令衝突，請重新說一次")
 
             elif "開燈" in text:
+                try:
+                    led_controller.set_power(True)
+                except LedControllerError as error:
+                    print("❌ LED 控制失敗：", error)
+                    continue
                 led_on = True
-                print("💡 LED 已開啟（模擬）")
+                print("💡 LED 已開啟")
                 play_audio("what.mp3")
                 awake = False
 
             elif "關燈" in text:
+                try:
+                    led_controller.set_power(False)
+                except LedControllerError as error:
+                    print("❌ LED 控制失敗：", error)
+                    continue
                 led_on = False
-                print("🌙 LED 已關閉（模擬）")
+                print("🌙 LED 已關閉")
                 play_audio("manbaout.mp3")
                 awake = False
 
@@ -213,3 +225,5 @@ try:
 except KeyboardInterrupt:
     running = False
     print("\n系統已安全結束")
+finally:
+    led_controller.close()
