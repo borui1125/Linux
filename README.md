@@ -115,6 +115,41 @@ python mamba.py
 
 接線注意：燈環以外部 5V 電源供電，燈環 GND 與 Raspberry Pi GND 共地；GPIO18 的資料訊號接燈環 Din，並建議使用 3.3V 至 5V 邏輯電平轉換器及資料線串聯電阻。不要由 GPIO 腳位或未確認供電能力的 Pi 端子直接供應燈環電流。
 
+### 本機電腦辨識語音、Pi 控制實體燈環
+
+本機 `mamba.py` 使用本機麥克風收音，經 Google 語音辨識服務辨識（需要網路；辨識不是離線進行），再透過 SSH tunnel 將開關燈請求送到 Pi。Pi 的 bridge 只監聽 `127.0.0.1`，不要改成對外網路監聽。
+
+先從 Windows PowerShell 專案根目錄，將 bridge 和共用控制模組複製到 Pi 的 `~/Linux`（依你的 SSH 主機名稱或 IP 調整 `pi@pi`）：
+
+```powershell
+scp .\led_bridge_server.py pi@pi:/home/pi/Linux/
+scp .\led_controller.py pi@pi:/home/pi/Linux/
+```
+
+確保 Pi 的 `.venv` 已安裝 `rpi_ws281x`。在 Pi 的 SSH 終端啟動服務：
+
+```bash
+cd ~/Linux
+sudo -E env MAMBA_LED_COUNT=28 MAMBA_LED_PIN=18 \
+  /home/pi/Linux/.venv/bin/python /home/pi/Linux/led_bridge_server.py
+```
+
+在本機 Windows PowerShell 的另一個終端建立 SSH tunnel，保持此終端開啟：
+
+```powershell
+ssh -N -L 8765:127.0.0.1:8765 pi@pi
+```
+
+然後在本機專案終端執行聲控程式：
+
+```powershell
+$env:MAMBA_LED_MODE = "mock"
+$env:MAMBA_LED_API_URL = "http://127.0.0.1:8765/api/led"
+.\.venv\Scripts\python.exe mamba.py
+```
+
+說「老大」喚醒後，說「開燈」或「關燈」。若 Pi bridge 或 SSH tunnel 未啟動，程式會回報控制連線錯誤。`MAMBA_LED_COUNT` 請依燈環實際顆數設定。
+
 ## 建議的後續工作
 
 1. **確認硬體平台：** 選擇 Raspberry Pi、ESP32 或其他能控制 LED 的平台，並決定語音辨識在哪個裝置上執行。

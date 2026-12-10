@@ -6,6 +6,7 @@ import speech_recognition as sr
 
 from audio_player import configure_console, play_audio
 from voice_recorder import record_until_silence
+from led_bridge import get_led_api_url, set_led_state
 from led_controller import LedControllerError, led_controller
 
 configure_console()
@@ -54,7 +55,14 @@ def listen():
 print("=== Mamba IoT 智慧聲控系統 ===")
 print("請先說「老大」來喚醒系統")
 print("按 Control + C 結束程式")
-print("LED 控制模式：", "WS2812B" if led_controller.mode == "ws281x" else "模擬")
+print(
+    "LED 控制模式：",
+    "Pi 遠端（SSH tunnel）"
+    if get_led_api_url()
+    else "WS2812B"
+    if led_controller.mode == "ws281x"
+    else "模擬",
+)
 
 try:
     while True:
@@ -86,7 +94,7 @@ try:
 
             elif "開燈" in text:
                 try:
-                    led_controller.set_power(True)
+                    set_led_state(True)
                 except LedControllerError as error:
                     print("❌ LED 控制失敗：", error)
                     continue
@@ -97,7 +105,7 @@ try:
 
             elif "關燈" in text:
                 try:
-                    led_controller.set_power(False)
+                    set_led_state(False)
                 except LedControllerError as error:
                     print("❌ LED 控制失敗：", error)
                     continue
