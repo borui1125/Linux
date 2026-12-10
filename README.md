@@ -2,7 +2,7 @@
 
 ## Concept Development 專案簡介
 在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，
-## 資料夾內容
+## Implementation Resources 使用資源
 
 | 檔案或資料夾 | 用途 |
 | --- | --- |
@@ -20,8 +20,10 @@
 | `mp3/man.mp3` | 說出「老大」喚醒系統時播放。 |
 | `mp3/what.mp3` | 說出「開燈」時播放。 |
 | `mp3/manbaout.mp3` | 說出「關燈」時播放。 |
+## Existing Library/Software
+## Implementation Process
 
-## 聲控流程
+聲控流程
 
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
