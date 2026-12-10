@@ -1,0 +1,11 @@
+services:
+  mamba:
+    build:
+      args:
+        ENABLE_GPIO: "1"
+
+    devices:
+      - /dev/gpiochip0:/dev/gpiochip0
+
+    environment:
+      GPIO_ENABLED: "1"
