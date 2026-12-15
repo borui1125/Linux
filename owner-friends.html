@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好友管理 | Mamba</title><link rel="stylesheet" href="/friend.css"><script defer src="/owner-friends.js"></script>
+<main><a href="/">← 主人控制台</a><h1>好友叫醒管理</h1>
+<form id="unlock"><label for="owner">主人管理密鑰</label><input id="owner" type="password" required autocomplete="off"><button>開啟管理</button></form>
+<section id="manage" hidden><p id="mode"></p><button id="toggle"></button><h2>新增好友</h2>
+<form id="create"><label for="name">好友名稱</label><input id="name" required maxlength="40"><label for="expiry">有效期限</label><input id="expiry" type="datetime-local" required><button>產生好友密鑰</button></form>
+<div id="key" hidden><p>密鑰只顯示這一次，請私下交給好友。</p><input id="secret" readonly aria-label="好友密鑰"><button id="hide" class="alt">隱藏密鑰</button></div>
+<h2>好友清單</h2><ul id="list"></ul><h2>叫醒紀錄</h2><button id="refresh" class="alt">重新整理</button><ol id="history"></ol></section>
+<p id="msg" role="status"></p></main></html>
