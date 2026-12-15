@@ -4,52 +4,941 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mamba-IoT 控制台</title>
+  <style>
+    :root {
+      --bg-primary: #151515;
+      --bg-secondary: #202020;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.065);
+      --accent: #E8B96D;
+      --accent-soft: rgba(232, 185, 109, 0.16);
+      --warm-light: #FFF1C2;
+      --text-primary: #F5F1E8;
+      --text-secondary: #A6A6A6;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(232, 185, 109, 0.35);
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.45);
+      --shadow-btn: 0 6px 18px rgba(0, 0, 0, 0.35);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --transition-smooth: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(232, 185, 109, 0.06) 0%, transparent 52%),
+        linear-gradient(180deg, #171717 0%, #151515 60%, #111111 100%);
+      color: var(--text-primary);
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.6s ease;
+    }
+
+    body[data-led-on="true"] {
+      background-image:
+        radial-gradient(circle at 50% 20%, rgba(255, 241, 194, 0.12) 0%, rgba(232, 185, 109, 0.05) 36%, transparent 66%),
+        linear-gradient(180deg, #1b1915 0%, #151515 60%, #111111 100%);
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 28px 36px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-group h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.6rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    .mode-pill {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .mode-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(232, 185, 109, 0.65);
+    }
+
+    .topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .clock-chip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .clock-chip h2 {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .clock-chip p {
+      margin: 0;
+    }
+
+    #clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--warm-light);
+      letter-spacing: 0.04em;
+    }
+
+    /* 3-Column Desktop Dashboard */
+    .dashboard-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) minmax(320px, 1.15fr) minmax(300px, 1.05fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .column-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card);
+      transition: border-color var(--transition-smooth), background-color var(--transition-smooth), transform var(--transition-smooth);
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.13);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+    }
+
+    .card-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .card p {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .status-value {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    body[data-led-on="true"] #led-state {
+      color: var(--warm-light);
+      text-shadow: 0 0 12px rgba(255, 241, 194, 0.35);
+    }
+
+    body[data-awake="true"] #awake-state {
+      color: var(--accent);
+    }
+
+    /* Controls & Inputs */
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-inline {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="time"],
+    input[type="number"] {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+    }
+
+    input[type="time"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232, 185, 109, 0.16);
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.25) saturate(1.4);
+      cursor: pointer;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn);
+      transition:
+        transform var(--transition-smooth),
+        background-color var(--transition-smooth),
+        border-color var(--transition-smooth),
+        box-shadow var(--transition-smooth),
+        color var(--transition-smooth);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #292929;
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, #E8B96D 0%, #D49E4D 100%);
+      color: #18140D;
+      border-color: rgba(255, 241, 194, 0.35);
+      font-weight: 600;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: linear-gradient(135deg, #F0C67F 0%, #E0AB5A 100%);
+      border-color: var(--warm-light);
+      box-shadow: 0 10px 26px rgba(232, 185, 109, 0.28);
+    }
+
+    .btn-ghost {
+      width: 100%;
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Center Hero: Pendant Ambient Light Bulb */
+    .lamp-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 0 24px 28px;
+      overflow: hidden;
+      min-height: 480px;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.008) 65%),
+        var(--bg-card);
+      transition: border-color 0.6s ease, background 0.6s ease, box-shadow 0.6s ease;
+    }
+
+    .lamp-ambient-cone {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(
+          circle at 50% 56%,
+          rgba(255, 232, 168, 0.36) 0%,
+          rgba(232, 185, 109, 0.18) 36%,
+          rgba(232, 185, 109, 0.06) 62%,
+          rgba(232, 185, 109, 0) 86%
+        );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    .lamp-stage[data-lamp-state="on"] {
+      border-color: rgba(255, 241, 194, 0.52);
+      background:
+        radial-gradient(circle at 50% 56%, rgba(232, 185, 109, 0.16) 0%, rgba(232, 185, 109, 0.06) 56%, rgba(255, 255, 255, 0.02) 88%),
+        var(--bg-card);
+      box-shadow:
+        inset 0 0 90px rgba(232, 185, 109, 0.16),
+        var(--shadow-card);
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-ambient-cone {
+      opacity: 1;
+    }
+
+    .lamp-stage-header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lamp-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      transition: all var(--transition-smooth);
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-badge {
+      color: var(--warm-light);
+      background: rgba(232, 185, 109, 0.26);
+      border-color: rgba(255, 241, 194, 0.55);
+      box-shadow: 0 0 18px rgba(255, 241, 194, 0.28);
+    }
+
+    .lamp-visual-wrap {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      margin-top: -28px;
+    }
+
+    .lamp-svg {
+      --bulb-swing: 0deg;
+      width: min(400px, 96%);
+      height: auto;
+      overflow: visible;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.65));
+      transition: filter 0.6s ease;
+    }
+
+    .lamp-svg:hover:not(.is-dragging) {
+      --bulb-swing: 3.5deg;
+    }
+
+    .lamp-svg.is-dragging {
+      cursor: grabbing;
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-svg {
+      filter:
+        drop-shadow(0 0 95px rgba(255, 248, 220, 0.95))
+        drop-shadow(0 0 48px rgba(255, 241, 194, 0.9))
+        drop-shadow(0 0 22px rgba(255, 255, 255, 0.85));
+    }
+
+    #pendant-assembly {
+      transform-origin: 180px 0px;
+      transform: rotate(var(--bulb-swing));
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lamp-svg.is-dragging #pendant-assembly {
+      transition: none;
+    }
+
+    .lamp-bulb {
+      fill: rgba(42, 40, 38, 0.78);
+      stroke: rgba(255, 255, 255, 0.18);
+      stroke-width: 1.4;
+      transition: fill 0.55s ease, filter 0.55s ease, stroke 0.55s ease;
+    }
+
+    .lamp-bulb {
+      fill: url(#offBulbGrad);
+      stroke: rgba(255, 255, 255, 0.16);
+      stroke-width: 1.3;
+      transition: fill 0.55s ease, filter 0.55s ease, stroke 0.55s ease;
+    }
+
+    .lamp-neck {
+      fill: url(#offNeckGrad);
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 1.2;
+      transition: fill 0.55s ease, stroke 0.55s ease;
+    }
+
+    .lamp-beam {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    .lamp-ambient-halo {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    .lamp-bulb-core {
+      opacity: 0;
+      fill: #FFFFFF;
+      filter: blur(8px);
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    .lamp-particles {
+      opacity: 0;
+      fill: #FFFFFF;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-bulb {
+      fill: url(#warmBulbGrad);
+      stroke: #FFFFFF;
+      filter:
+        drop-shadow(0 0 22px #FFFFFF)
+        drop-shadow(0 0 56px rgba(255, 245, 200, 0.95))
+        brightness(1.35);
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-neck {
+      fill: url(#warmNeckGrad);
+      stroke: rgba(255, 241, 194, 0.55);
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-bulb-core {
+      opacity: 1;
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-particles {
+      opacity: 1;
+      filter: drop-shadow(0 0 6px #FFFFFF);
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-beam {
+      opacity: 1;
+    }
+
+    .lamp-stage[data-lamp-state="on"] .lamp-ambient-halo {
+      opacity: 1;
+    }
+
+    .lamp-caption {
+      position: relative;
+      z-index: 2;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      max-width: 34ch;
+    }
+
+    /* Right Column: Large Microphone & Voice Control */
+    .voice-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .voice-hint {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .mic-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 26px 18px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      position: relative;
+    }
+
+    .mic-ring {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(232, 185, 109, 0.14) 0%, rgba(255, 255, 255, 0.02) 70%);
+      border: 1px solid rgba(232, 185, 109, 0.25);
+      box-shadow: inset 0 0 24px rgba(232, 185, 109, 0.08);
+      transition: all var(--transition-smooth);
+    }
+
+    body[data-awake="true"] .mic-ring {
+      border-color: var(--accent);
+      box-shadow: 0 0 28px rgba(232, 185, 109, 0.22), inset 0 0 24px rgba(232, 185, 109, 0.16);
+    }
+
+    .mic-ring svg {
+      width: 40px;
+      height: 40px;
+      color: var(--accent);
+    }
+
+    #voice-button {
+      width: 100%;
+      padding: 13px 20px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #E8B96D 0%, #D49E4D 100%);
+      color: #18140D;
+      border-color: rgba(255, 241, 194, 0.35);
+    }
+
+    #voice-button:hover:not(:disabled) {
+      background: linear-gradient(135deg, #F0C67F 0%, #E0AB5A 100%);
+      box-shadow: 0 10px 28px rgba(232, 185, 109, 0.28);
+    }
+
+    #voice-button:disabled {
+      background: var(--bg-secondary);
+      color: var(--warm-light);
+      border-color: var(--border-strong);
+      opacity: 0.9;
+    }
+
+    .transcript-box {
+      padding: 14px 16px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .transcript-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    #recognized-text {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--warm-light);
+      word-break: break-word;
+    }
+
+    /* Status Footer Banner */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 24px;
+    }
+
+    .status-banner h2 {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    #message {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      text-align: right;
+    }
+
+    /* Responsive Layout */
+    @media (max-width: 1080px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .lamp-stage {
+        grid-column: 1 / -1;
+        order: -1;
+        min-height: 360px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        padding: 16px;
+        gap: 16px;
+      }
+
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar,
+      .status-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      #message {
+        text-align: left;
+      }
+    }
+  </style>
 </head>
-<body>
-  <h1>Mamba-IoT 聲控 LED 控制台</h1>
-  <p id="led-mode">LED 控制模式讀取中</p>
+<body data-led-on="false" data-awake="false">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1>勞大"照"你</h1>
+        <p id="led-mode" class="mode-pill">LED 控制模式讀取中</p>
+      </div>
 
-  <section aria-labelledby="clock-heading">
-    <h2 id="clock-heading">系統時間</h2>
-    <p><strong id="clock">讀取中</strong></p>
-  </section>
+      <div class="topbar-meta">
+        <section class="clock-chip" aria-labelledby="clock-heading">
+          <h2 id="clock-heading">系統時間</h2>
+          <p><strong id="clock">讀取中</strong></p>
+        </section>
+      </div>
+    </header>
 
-  <section aria-labelledby="led-heading">
-    <h2 id="led-heading">LED 控制</h2>
-    <p>目前狀態：<strong id="led-state">讀取中</strong></p>
-    <button id="led-on" type="button">開燈</button>
-    <button id="led-off" type="button">關燈</button>
-  </section>
+    <main class="dashboard-grid">
+      <!-- Left Column: LED Control, Alarm & Timer -->
+      <div class="column-stack">
+        <section class="card" aria-labelledby="led-heading">
+          <div class="card-header">
+            <h2 id="led-heading">LED 控制</h2>
+            <span class="card-kicker">Lighting</span>
+          </div>
+          <div class="status-row">
+            <span>目前狀態</span>
+            <strong id="led-state" class="status-value">讀取中</strong>
+          </div>
+          <div class="btn-group">
+            <button id="led-on" class="btn-accent" type="button">開燈</button>
+            <button id="led-off" type="button">關燈</button>
+          </div>
+        </section>
 
-  <section aria-labelledby="voice-heading">
-    <h2 id="voice-heading">語音控制</h2>
-    <p>先說「老大」喚醒，再說「開燈」或「關燈」。</p>
-    <p>喚醒狀態：<strong id="awake-state">讀取中</strong></p>
-    <button id="voice-button" type="button">開始語音辨識</button>
-    <p>辨識文字：<span id="recognized-text">尚無</span></p>
-  </section>
+        <section class="card" aria-labelledby="alarm-heading">
+          <div class="card-header">
+            <h2 id="alarm-heading">鬧鐘</h2>
+            <span class="card-kicker">Alarm</span>
+          </div>
+          <div class="form-row">
+            <label for="alarm-time">設定時間</label>
+            <div class="input-inline">
+              <input id="alarm-time" type="time">
+              <button id="set-alarm" type="button">設定鬧鐘</button>
+            </div>
+          </div>
+          <div class="status-row">
+            <span>目前鬧鐘</span>
+            <strong id="alarm-state" class="status-value">未設定</strong>
+          </div>
+        </section>
 
-  <section aria-labelledby="alarm-heading">
-    <h2 id="alarm-heading">鬧鐘</h2>
-    <label for="alarm-time">設定時間：</label>
-    <input id="alarm-time" type="time">
-    <button id="set-alarm" type="button">設定鬧鐘</button>
-    <p>目前鬧鐘：<strong id="alarm-state">未設定</strong></p>
-  </section>
+        <section class="card" aria-labelledby="timer-heading">
+          <div class="card-header">
+            <h2 id="timer-heading">倒數計時</h2>
+            <span class="card-kicker">Timer</span>
+          </div>
+          <div class="form-row">
+            <label for="timer-seconds">倒數秒數</label>
+            <div class="input-inline">
+              <input id="timer-seconds" type="number" min="1" max="86400" step="1" value="10">
+              <button id="set-timer" type="button">開始倒數</button>
+            </div>
+          </div>
+          <div class="status-row">
+            <span>倒數狀態</span>
+            <strong id="timer-state" class="status-value">未設定</strong>
+          </div>
+          <button id="cancel-timers" class="btn-ghost" type="button">取消鬧鐘與倒數</button>
+        </section>
+      </div>
 
-  <section aria-labelledby="timer-heading">
-    <h2 id="timer-heading">倒數計時</h2>
-    <label for="timer-seconds">倒數秒數：</label>
-    <input id="timer-seconds" type="number" min="1" max="86400" step="1" value="10">
-    <button id="set-timer" type="button">開始倒數</button>
-    <p>倒數狀態：<strong id="timer-state">未設定</strong></p>
-    <button id="cancel-timers" type="button">取消鬧鐘與倒數</button>
-  </section>
+      <!-- Center Column: Interactive Pendant Light Bulb Hero -->
+      <section id="lamp-stage" class="card lamp-stage" data-lamp-state="off" aria-label="智慧燈泡視覺狀態">
+        <div class="lamp-ambient-cone" aria-hidden="true"></div>
 
-  <section aria-labelledby="status-heading">
-    <h2 id="status-heading">系統訊息</h2>
-    <p id="message" role="status">連線中……</p>
-  </section>
+        <div class="lamp-stage-header">
+          <span class="card-kicker">Ambient Bulb</span>
+          <span class="lamp-badge">Mamba Light</span>
+        </div>
+
+        <div class="lamp-visual-wrap">
+          <svg id="interactive-lamp" class="lamp-svg" viewBox="0 0 360 380" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="現代極簡懸吊式互動燈泡">
+            <defs>
+              <linearGradient id="cordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#191919" />
+                <stop offset="50%" stop-color="#3C3935" />
+                <stop offset="100%" stop-color="#161616" />
+              </linearGradient>
+              <linearGradient id="screwGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#4A4A4D" />
+                <stop offset="28%" stop-color="#B8B8BC" />
+                <stop offset="52%" stop-color="#6A6A6E" />
+                <stop offset="78%" stop-color="#D2D2D6" />
+                <stop offset="100%" stop-color="#3A3A3D" />
+              </linearGradient>
+              <linearGradient id="offNeckGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#3E3E40" />
+                <stop offset="50%" stop-color="#2D2D2F" />
+                <stop offset="100%" stop-color="#1F1F21" />
+              </linearGradient>
+              <linearGradient id="warmNeckGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#6B5C45" />
+                <stop offset="58%" stop-color="#B89866" />
+                <stop offset="100%" stop-color="#F5D99B" />
+              </linearGradient>
+              <radialGradient id="offBulbGrad" cx="42%" cy="36%" r="68%">
+                <stop offset="0%" stop-color="#474644" />
+                <stop offset="58%" stop-color="#2E2D2C" />
+                <stop offset="100%" stop-color="#1C1C1B" />
+              </radialGradient>
+              <radialGradient id="warmBulbGrad" cx="50%" cy="48%" r="68%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="68%" stop-color="#FFFFFF" />
+                <stop offset="88%" stop-color="#FFFDF0" />
+                <stop offset="100%" stop-color="#FFF1B8" />
+              </radialGradient>
+              <radialGradient id="ambientHaloGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFE8A3" stop-opacity="0.58" />
+                <stop offset="42%" stop-color="#E8B96D" stop-opacity="0.28" />
+                <stop offset="74%" stop-color="#E8B96D" stop-opacity="0.1" />
+                <stop offset="100%" stop-color="#E8B96D" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="beamGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#FFF1C2" stop-opacity="0.48" />
+                <stop offset="48%" stop-color="#E8B96D" stop-opacity="0.2" />
+                <stop offset="100%" stop-color="#E8B96D" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Swinging Pendant Group anchored at top cord (180, 0) -->
+            <g id="pendant-assembly">
+              <!-- Suspension Cord -->
+              <line id="lamp-cord" x1="180" y1="-24" x2="180" y2="56" stroke="url(#cordGrad)" stroke-width="4" stroke-linecap="round" />
+
+              <!-- 2. Light Beam & Ambient Halo -->
+              <ellipse id="lamp-ambient-halo" class="lamp-ambient-halo" cx="180" cy="236" rx="185" ry="165" fill="url(#ambientHaloGrad)" />
+              <polygon id="lamp-light-beam" class="lamp-beam" points="100,226 260,226 358,380 2,380" fill="url(#beamGrad)" />
+
+              <!-- E27 Metallic Screw Base (No Logo) -->
+              <g id="lamp-socket">
+                <path d="M167 54 L193 54 L199 64 L161 64 Z" fill="#2B2A29" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+                <rect x="155" y="64" width="50" height="36" rx="5" fill="url(#screwGrad)" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+                <path d="M154 73 Q180 76 206 71" stroke="rgba(0,0,0,0.45)" stroke-width="2" fill="none" />
+                <path d="M154 81 Q180 84 206 79" stroke="rgba(0,0,0,0.45)" stroke-width="2" fill="none" />
+                <path d="M154 89 Q180 92 206 87" stroke="rgba(0,0,0,0.45)" stroke-width="2" fill="none" />
+                <path d="M154 97 Q180 100 206 95" stroke="rgba(0,0,0,0.38)" stroke-width="1.8" fill="none" />
+              </g>
+
+              <!-- 1. Light Source (A60 Frosted LED Bulb: Tapered Neck + Diffuser Dome, No Logo) -->
+              <g id="lamp-bulb-group">
+                <!-- Flared Matte Thermal Body -->
+                <path id="lamp-neck" class="lamp-neck" d="M151 100 C151 124, 102 154, 94 188 Q180 193 266 188 C258 154, 209 124, 209 100 Z" />
+
+                <!-- Frosted Diffuser Dome -->
+                <path id="lamp-light-source" class="lamp-bulb" d="M94 188 C92 254, 128 304, 180 304 C232 304, 268 254, 266 188 Q180 193 94 188 Z" />
+                <ellipse class="lamp-bulb-core" cx="180" cy="238" rx="68" ry="54" />
+                <g class="lamp-particles">
+                  <circle cx="152" cy="224" r="3.2" />
+                  <circle cx="180" cy="212" r="4" />
+                  <circle cx="208" cy="226" r="3" />
+                  <circle cx="164" cy="252" r="3.6" />
+                  <circle cx="196" cy="254" r="3.4" />
+                  <circle cx="180" cy="238" r="5" />
+                  <circle cx="138" cy="240" r="2.4" />
+                  <circle cx="222" cy="242" r="2.4" />
+                </g>
+
+                <!-- Subtle Seam & Glass Highlight -->
+                <path d="M94 188 Q180 193 266 188" stroke="rgba(0,0,0,0.35)" stroke-width="1.4" fill="none" />
+                <path d="M114 204 C112 234, 124 260, 144 276" stroke="rgba(255,255,255,0.22)" stroke-width="2.6" stroke-linecap="round" fill="none" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <p class="lamp-caption">懸停或左右拖曳燈泡可微幅擺動，雙擊即可復位</p>
+      </section>
+
+      <!-- Right Column: Large Microphone & Voice Control -->
+      <div class="column-stack">
+        <section class="card voice-card" aria-labelledby="voice-heading">
+          <div>
+            <div class="card-header">
+              <h2 id="voice-heading">語音控制</h2>
+              <span class="card-kicker">Voice AI</span>
+            </div>
+            <p class="voice-hint">先說「老大」喚醒，再說「開燈」或「關燈」。</p>
+            <div class="status-row">
+              <span>喚醒狀態</span>
+              <strong id="awake-state" class="status-value">讀取中</strong>
+            </div>
+          </div>
+
+          <div class="mic-stage">
+            <div class="mic-ring" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+            </div>
+            <button id="voice-button" type="button">開始語音辨識</button>
+          </div>
+
+          <div class="transcript-box">
+            <span class="transcript-label">辨識文字</span>
+            <span id="recognized-text">尚無</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <section class="card status-banner" aria-labelledby="status-heading">
+      <h2 id="status-heading">系統訊息</h2>
+      <p id="message" role="status">連線中……</p>
+    </section>
+  </div>
 
   <script>
     const messageElement = document.getElementById("message");
@@ -97,6 +986,12 @@
     }
 
     function renderStatus(status) {
+      document.body.dataset.ledOn = status.led_on ? "true" : "false";
+      document.body.dataset.awake = status.awake ? "true" : "false";
+      const lampStage = document.getElementById("lamp-stage");
+      if (lampStage) {
+        lampStage.dataset.lampState = status.led_on ? "on" : "off";
+      }
       document.getElementById("clock").textContent = status.current_time;
       document.getElementById("led-state").textContent =
         status.led_on ? "開啟" : "關閉";
@@ -176,6 +1071,47 @@
 
     refreshStatus().catch(showError);
     window.setInterval(() => refreshStatus().catch(showError), 1000);
+
+    // Pendant bulb physical swing interaction (drag to swing, double-click to reset)
+    (function initLampArticulation() {
+      const lampSvg = document.getElementById("interactive-lamp");
+      if (!lampSvg) return;
+
+      let dragging = false;
+      let startX = 0;
+      let swingAngle = 0;
+      let baseSwingAngle = 0;
+
+      const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+      const applySwing = (angle) => {
+        swingAngle = clamp(angle, -24, 24);
+        lampSvg.style.setProperty("--bulb-swing", swingAngle.toFixed(2) + "deg");
+      };
+
+      lampSvg.addEventListener("pointerdown", (event) => {
+        dragging = true;
+        startX = event.clientX;
+        baseSwingAngle = swingAngle;
+        lampSvg.classList.add("is-dragging");
+        lampSvg.setPointerCapture(event.pointerId);
+      });
+
+      lampSvg.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        const delta = -(event.clientX - startX) * 0.22;
+        applySwing(baseSwingAngle + delta);
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        lampSvg.classList.remove("is-dragging");
+      };
+
+      lampSvg.addEventListener("pointerup", endDrag);
+      lampSvg.addEventListener("pointercancel", endDrag);
+      lampSvg.addEventListener("dblclick", () => applySwing(0));
+    })();
   </script>
 </body>
 </html>
