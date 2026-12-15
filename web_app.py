@@ -9,14 +9,21 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from led_controller import LedControllerError, led_controller
+import sqlite3
+from friend_gate import Gate
+from friend_http import FriendSurface, PrivateFriendServer
 
 
 ROOT = Path(__file__).parent
 AUDIO_DIR = ROOT / "audio"
 HOST = "127.0.0.1"
 PORT = 8000
+friend_surface = None
 
 state = {
+    "friend_wake": None,
+    "friend_last_at": None,
+    "friend_playing": False,
     "led_on": False,
     "awake": False,
     "alarm_time": None,
@@ -36,32 +43,13 @@ class GPIOControlError(RuntimeError):
 
 
 def init_gpio():
-    global hardware_led, gpio_factory
-
-    if GPIO_ENABLED:
-        from gpiozero import LED
-        from gpiozero.pins.lgpio import LGPIOFactory
-
-        gpio_factory = LGPIOFactory(chip=0)
-        hardware_led = LED(
-            17,
-            pin_factory=gpio_factory,
-            initial_value=False
-        )
-        print("實體 GPIO17 已啟用")
-    else:
-        print("LED 模擬模式")
+    print("LED 控制模式：", led_controller.mode)
 
 
 def apply_led(on):
-    if hardware_led is not None:
-        try:
-            hardware_led.value = int(on)
-        except Exception as error:
-            raise GPIOControlError("GPIO 控制失敗") from error
-
+    led_controller.set_power(on)
     state["led_on"] = on
-    mode = "（實體）" if GPIO_ENABLED else "（模擬）"
+    mode = "（實體）" if led_controller.mode == "ws281x" else "（模擬）"
     state["message"] = (
         "LED 已開啟" if on else "LED 已關閉"
     ) + mode
@@ -89,6 +77,19 @@ def sound_path(filename):
     return AUDIO_DIR / filename
 
 
+def play_physical_alarm():
+    try:
+        from audio_player import play_audio
+        print("實體鬧鐘開始播放", flush=True)
+        play_audio("wakeup.wav")
+        print("實體鬧鐘播放完成", flush=True)
+
+        from weather_panel import speak_morning
+        speak_morning()
+    except Exception as error:
+        print(f"實體鬧鐘播放失敗：{error}", flush=True)
+
+
 def scheduler():
     while True:
         now = datetime.now()
@@ -100,8 +101,19 @@ def scheduler():
 
             if alarm_time is not None and now >= alarm_time:
                 state["alarm_time"] = None
-                state["message"] = "鬧鐘時間到了！"
-                add_event("alarm", state["message"])
+
+                try:
+                    led_controller.set_power(True)
+                    state["led_on"] = True
+                except Exception as error:
+                    print(f"鬧鐘開燈失敗：{error}", flush=True)
+
+                state["message"] = "鬧鐘時間到了！快起床！"
+
+                threading.Thread(
+                    target=play_physical_alarm,
+                    daemon=True
+                ).start()
 
             if timer_deadline is not None and monotonic_now >= timer_deadline:
                 state["timer_deadline"] = None
@@ -116,6 +128,8 @@ def current_status(consume_events=False):
         timer_deadline = state["timer_deadline"]
         result = {
             "current_time": datetime.now().strftime("%H:%M:%S"),
+            "friend_wake": state["friend_wake"],
+            "friend_playing": state["friend_playing"],
             "led_on": state["led_on"],
             "led_mode": led_controller.mode,
             "awake": state["awake"],
@@ -157,6 +171,8 @@ class MambaHandler(BaseHTTPRequestHandler):
             raise ValueError("請求內容不是有效的 JSON") from error
 
     def do_GET(self):
+        if friend_surface and friend_surface.owner(self):
+            return
         path = urlsplit(self.path).path
         if path in ("/", "/index.html"):
             self.send_file(ROOT / "index.html", "text/html; charset=utf-8")
@@ -176,6 +192,8 @@ class MambaHandler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "找不到此頁面"})
 
     def do_POST(self):
+        if friend_surface and friend_surface.owner(self):
+            return
         path = urlsplit(self.path).path
         try:
             data = self.read_json()
@@ -199,6 +217,8 @@ class MambaHandler(BaseHTTPRequestHandler):
             self.send_json(200, current_status())
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
+        except LedControllerError as error:
+            self.send_json(500, {"error": str(error)})
 
     def set_led(self, data):
         led_on = data.get("on")
@@ -206,9 +226,7 @@ class MambaHandler(BaseHTTPRequestHandler):
             raise ValueError("LED 狀態必須是開啟或關閉")
 
         with state_lock:
-            state["led_on"] = led_on
-            state["message"] = "LED 已開啟（模擬）" if led_on else "LED 已關閉（模擬）"
-            add_event("led_on" if led_on else "led_off", state["message"])
+            apply_led(led_on)
 
     def handle_voice(self, data):
         text = data.get("text")
@@ -229,15 +247,11 @@ class MambaHandler(BaseHTTPRequestHandler):
             if "開燈" in text and "關燈" in text:
                 state["message"] = "同時偵測到開燈與關燈，請重新說一次"
             elif "開燈" in text:
-                state["led_on"] = True
+                apply_led(True)
                 state["awake"] = False
-                state["message"] = "LED 已開啟（模擬）"
-                add_event("led_on", state["message"])
             elif "關燈" in text:
-                state["led_on"] = False
+                apply_led(False)
                 state["awake"] = False
-                state["message"] = "LED 已關閉（模擬）"
-                add_event("led_off", state["message"])
             elif "取消" in text:
                 state["awake"] = False
                 state["message"] = "已取消本次操作"
@@ -300,6 +314,63 @@ class MambaHandler(BaseHTTPRequestHandler):
         print("%s - %s" % (self.address_string(), format_string % args))
 
 
+
+def start_friend_playback(name, sound, completed):
+    if not sound_path(sound).is_file():
+        raise FileNotFoundError("configured sound file is unavailable")
+    with state_lock:
+        now = time.monotonic()
+        last = state["friend_last_at"]
+
+        if state["friend_playing"] or (
+            last is not None and now - last < 30
+        ):
+            raise RuntimeError("existing playback lock is active")
+
+        apply_led(True)
+        state["friend_last_at"] = now
+        state["friend_playing"] = True
+        state["friend_wake"] = {
+            "name": name,
+            "time": datetime.now().isoformat(timespec="seconds"),
+            "sound": sound,
+            "status": "playing",
+        }
+        state["message"] = f"{name} 正在叫你起床！"
+
+    def playback():
+        result = "completed"
+        try:
+            from audio_player import play_audio
+            play_audio(sound)
+        except Exception as error:
+            result = "failed"
+            print(f"好友音效播放失敗：{error}", flush=True)
+        finally:
+            with state_lock:
+                state["friend_playing"] = False
+                state["friend_wake"]["status"] = result
+            completed(result == "completed")
+
+    threading.Thread(
+        target=playback, daemon=True
+    ).start()
+
+
+def configure_friends():
+    state_dir = Path(os.environ["MAMBA_FRIEND_STATE_DIR"])
+    if not state_dir.is_absolute() or not state_dir.is_dir() or state_dir.stat().st_mode & 0o077:
+        raise ValueError("friend state directory must exist and be private")
+    owner_token = (state_dir / "owner.key").read_text(encoding="ascii").strip()
+    gate = Gate(state_dir / "friends.sqlite3")
+    def dispatch(event, name, sound):
+        start_friend_playback(name, sound, lambda ok: gate.finished(event, ok))
+    return FriendSurface(gate, dispatch,
+                         os.environ["MAMBA_FRIEND_ORIGIN"],
+                         os.environ["MAMBA_OWNER_ORIGIN"],
+                         owner_token)
+
+
 if __name__ == "__main__":
     init_gpio()
     threading.Thread(target=scheduler, daemon=True).start()
@@ -307,9 +378,25 @@ if __name__ == "__main__":
     print(f"Mamba-IoT 網頁控制台：http://{HOST}:{PORT}")
     print("按 Ctrl+C 結束服務")
     print("LED 控制模式：", "WS2812B" if led_controller.mode == "ws281x" else "模擬")
+    friend_server = None
+    try:
+        friend_surface = configure_friends()
+        friend_server = PrivateFriendServer((HOST, 8001), friend_surface.guest_handler())
+        threading.Thread(target=friend_server.serve_forever, daemon=True).start()
+        print("好友叫醒服務：http://127.0.0.1:8001")
+    except (KeyError, ValueError, OSError, RuntimeError, sqlite3.Error):
+        friend_surface = None
+        if friend_server:
+            friend_server.server_close()
+            friend_server = None
+        print("未啟用好友管理：請檢查私有狀態目錄與本機服務設定")
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n系統已安全結束")
     finally:
+        if friend_server:
+            friend_server.shutdown()
+            friend_server.server_close()
         server.server_close()

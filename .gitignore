@@ -17,3 +17,19 @@ __pycache__/
 !.env.example
 
 compose.override.yaml
+
+# Local runtime and sensitive data
+.venv/
+*.bak
+*.bak.*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+*.tar.gz
+owner.key
+backups/
+
+state/
+deploy/pi.env

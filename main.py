@@ -1,5 +1,5 @@
 from datetime import datetime
-from audio_player import configure_console, play_audio
+from audio_player import configure_console, play_audio_async
 from led_controller import LedControllerError, led_controller
 
 configure_console()
@@ -15,7 +15,7 @@ try:
 
         if command == "老大":
             print("🔊 播放喚醒音效")
-            play_audio("man.mp3")
+            play_audio_async("man.mp3")
 
         elif command == "開燈":
             try:
@@ -25,7 +25,7 @@ try:
                 continue
             led_on = True
             print("💡 LED 已開啟")
-            play_audio("what.mp3")
+            play_audio_async("what.mp3")
 
         elif command == "關燈":
             try:
@@ -35,7 +35,7 @@ try:
                 continue
             led_on = False
             print("🌙 LED 已關閉")
-            play_audio("manbaout.mp3")
+            play_audio_async("manbaout.mp3")
 
         elif command == "狀態":
             print("LED 狀態：", "開啟" if led_on else "關閉")

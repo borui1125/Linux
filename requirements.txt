@@ -2,3 +2,4 @@ numpy
 SpeechRecognition
 sounddevice
 soundfile
+gTTS
