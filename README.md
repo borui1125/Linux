@@ -10,11 +10,11 @@
 
 ## Existing Library/Software
 
-1.Python
-2.Google Speech Recognition：Python SpeechRecognition 套件呼叫
-3.Open-Meteo API：取得埔里天氣資料
-4.Web Speech API：SpeechRecognition：瀏覽器語音辨識
-5.Raspberry pi CLI
+1. Python
+2. Google Speech Recognition：Python SpeechRecognition 套件呼叫
+3. Open-Meteo API：取得埔里天氣資料
+4. Web Speech API：瀏覽器語音辨識
+5. Raspberry Pi CLI
 ## Implementation Process
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
