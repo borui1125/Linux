@@ -15,23 +15,12 @@
 (7)可接線麥克風*1
 (8)USB轉接線*2
 
+
+
+
 ## Existing Library/Software
-| 檔案或資料夾 | 用途 |
-| --- | --- |
-| `main.py` | 終端機輸入指令版；透過共用控制模組操作燈環，Windows 使用模擬模式。 |
-| `mamba.py` | 麥克風聲控版。說「老大」喚醒後，可說「開燈」或「關燈」；透過共用控制模組控制 LED 並播放音效。 |
-| `mamba_system.py` | 整合版，包含聲控、鬧鐘、倒數計時與終端機狀態查詢。 |
-| `led_controller.py` | 共用 LED 控制模組；Windows 預設模擬，Raspberry Pi 自動使用 WS2812B GPIO 控制。 |
-| `audio_player.py` | 使用 `soundfile` 解碼並透過 `sounddevice` 播放 MP3／AIFF 音效，供命令列程式共用。 |
-| `requirements.txt` | 列出語音辨識、麥克風、音效播放與錄音測試所需的 Python 套件。 |
-| `alarm.py` | 獨立的智慧鬧鐘程式。 |
-| `timer.py` | 獨立的倒數計時程式。 |
-| `voice.py` | 麥克風錄音與 Google 語音辨識測試。 |
-| `test_mic.py` | 麥克風錄音測試，會產生 `test.wav`。 |
-| `audio/` | 鬧鐘與計時器使用的 AIFF 音效。 |
-| `mp3/man.mp3` | 說出「老大」喚醒系統時播放。 |
-| `mp3/what.mp3` | 說出「開燈」時播放。 |
-| `mp3/manbaout.mp3` | 說出「關燈」時播放。 |
+(1)Python
+
 ## 系統架構
 ## Implementation Process
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
