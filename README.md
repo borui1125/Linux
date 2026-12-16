@@ -46,9 +46,13 @@
 9. 部署 HTTP／HTTPS、Nginx、防火牆及 Docker Compose 服務
 
 ## Knowledge from Lecture
+- SSH:遠端操控Raspberry pi os
+- Nginx:作為網頁入口將瀏覽器的 HTTP／HTTPS 請求轉送到只在 Pi 本機提供服務的 Python 網頁程式。
+- Docker:將 Python 程式和執行環境包在容器中；Docker Compose 負責建立、啟動與維護容器。
+- IPv4:管理電腦與手機使用的 IP 位址
 
 ## Installation
-### Windows 安裝
+- Windows 安裝
 在 PowerShell 切換到 `Mamba-IoT` 專案資料夾（或在 VS Code 開啟此資料夾的終端機），建立獨立的虛擬環境並安裝套件：
 
 ```powershell
@@ -71,7 +75,7 @@ py -m venv .venv
 
 `voice.py` 和 `test_mic.py` 是麥克風測試程式。聲控功能需允許應用程式使用麥克風，並保持網路連線。
 
-### Raspberry Pi 安裝
+- Raspberry Pi 安裝
 
 ：
 
@@ -105,7 +109,7 @@ python mamba.py
 
 接線注意：燈環以外部 5V 電源供電，燈環 GND 與 Raspberry Pi GND 共地；GPIO18 的資料訊號接燈環 Din，並建議使用 3.3V 至 5V 邏輯電平轉換器及資料線串聯電阻。不要由 GPIO 腳位或未確認供電能力的 Pi 端子直接供應燈環電流。
 
-### 本機電腦辨識語音、Pi 控制實體燈環
+- 本機電腦辨識語音、Pi 控制實體燈環
 
 本機 `mamba.py` 使用本機麥克風收音，經 Google 語音辨識服務辨識（需要網路；辨識不是離線進行），再透過 SSH tunnel 將開關燈請求送到 Pi。Pi 的 bridge 只監聽 `127.0.0.1`，不要改成對外網路監聽。
 
