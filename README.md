@@ -1,8 +1,19 @@
 ## 勞大"照"你
 
 ## Concept Development 專案簡介
-在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，
+在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，不只有老大磁性嗓音的聲音回饋，甚至還可以叫醒好友，鬧鐘、到計時多功能應用
 ## Implementation Resources 使用資源
+(1)燈罩
+(2)Raspberry pi 4
+(3)燈條*1
+(4)麵包版*1
+(5)杜邦線*3
+(6)可接線喇叭*1
+(7)可接線麥克風*1
+(8)USB轉接線*2
+<img width="350" height="269" alt="S__136888335_0" src="https://github.com/user-attachments/assets/1fe14116-5726-4311-9b5f-3fabe8596dc9" /><img width="350" height="269" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/297d33c1-3571-4d50-8967-d3373899dce9" />
+
+
 ## Existing Library/Software
 | 檔案或資料夾 | 用途 |
 | --- | --- |
