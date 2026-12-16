@@ -20,10 +20,8 @@
 | `mp3/man.mp3` | 說出「老大」喚醒系統時播放。 |
 | `mp3/what.mp3` | 說出「開燈」時播放。 |
 | `mp3/manbaout.mp3` | 說出「關燈」時播放。 |
+## 系統架構
 ## Implementation Process
-
-聲控流程
-
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
 1. 使用實體麥克風與 `sounddevice` 錄音；偵測到語音結束後約 0.8 秒停止，最長錄音 4 秒。
@@ -32,30 +30,10 @@
 4. 喚醒後辨識「開燈」、「關燈」或「取消」等指令。
 5. 呼叫共用 LED 控制模組更新燈環及軟體狀態；喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`。
 
-## 目前限制與注意事項
+## Knowledge from Lecture
 
-- **燈珠數量需依實物設定：** `MAMBA_LED_COUNT` 預設為 16；請依實際燈環數量設定，避免只點亮部分 LED。
-- **Windows 為模擬模式：** 實際 GPIO 輸出只在 Raspberry Pi 上啟用；其他平台可設定 `MAMBA_LED_MODE=mock` 明確使用模擬模式。
-- **音效播放：** 命令列程式透過 `soundfile` 和 `sounddevice` 播放音效，避免依賴 macOS 專用的 `afplay`。喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`；鬧鐘與計時器提醒音沿用 `audio/` 內的 AIFF 檔案。
-- **語音辨識需要網路：** Google 語音辨識服務需要網路連線；網路不通時，程式會回報辨識服務連線錯誤。
-- **麥克風套件：** 聲控相關程式會用到 `sounddevice` 和 `SpeechRecognition`；`test_mic.py` 另外使用 `numpy`。套件已列於 `requirements.txt`。Raspberry Pi 若無法初始化麥克風，需先安裝 PortAudio 系統套件並確認麥克風裝置。
-- **功能有部分重複：** `main.py` 是鍵盤模擬，`mamba.py` 是聲控版，`mamba_system.py` 是整合版。建議確認主要展示入口，其他檔案保留為獨立測試用途。
-
-## 安裝與使用
-
-### Python 套件
-
-| 套件 | 用途 |
-| --- | --- |
-| `sounddevice` | 從實體麥克風錄音，並透過電腦／樹莓派的音訊裝置播放音效。 |
-| `soundfile` | 解碼 `mp3/` 內的 MP3 和 `audio/` 內的 AIFF 音效。 |
-| `SpeechRecognition` | 將麥克風錄音送至 Google 語音辨識服務；需要網路。 |
-| `numpy` | `test_mic.py` 錄音測試使用；亦為音訊套件的相依套件。 |
-
-套件都列在 `requirements.txt`，**不需要逐一搜尋或下載安裝檔**；以下 pip 指令會自動下載並安裝。
-
+## Installation
 ### Windows 安裝
-
 在 PowerShell 切換到 `Mamba-IoT` 專案資料夾（或在 VS Code 開啟此資料夾的終端機），建立獨立的虛擬環境並安裝套件：
 
 ```powershell
@@ -147,29 +125,8 @@ $env:MAMBA_LED_API_URL = "http://127.0.0.1:8765/api/led"
 
 說「老大」喚醒後，說「開燈」或「關燈」。若 Pi bridge 或 SSH tunnel 未啟動，程式會回報控制連線錯誤。`MAMBA_LED_COUNT` 請依燈環實際顆數設定。
 
-## 建議的後續工作
-
-1. **確認硬體平台：** 選擇 Raspberry Pi、ESP32 或其他能控制 LED 的平台，並決定語音辨識在哪個裝置上執行。
-2. **確認 LED 硬體設定：** 依燈環實際燈珠數量設定 `MAMBA_LED_COUNT`，並確認電源、共地、資料腳位及訊號電平。
-3. **統一主程式與回饋方式：** 建議以 `mamba_system.py` 為整合入口，明確定義語音指令、LED 控制和成功／失敗回饋。
-4. **處理平台相容性：** 依目標裝置設定麥克風、音效輸出與 GPIO，並實際測試語音辨識服務。
-5. **補充執行說明與相依套件：** 維護相依套件清單，記錄安裝方式、啟動指令、硬體接線與故障排除方法。
-6. **測試主要情境：** 測試喚醒、開燈、關燈、無法辨識語音、網路中斷，以及 LED 狀態與實體輸出是否一致。
-
-## 網頁控制台
-
-`index.html` 提供 LED 開關、瀏覽器語音辨識、鬧鐘和倒數計時操作。`web_app.py` 使用 Python 標準函式庫提供本機 API，不需額外安裝 Python 套件；LED 操作則共用 `led_controller.py`。若瀏覽器無法播放音效，網頁會嘗試使用瀏覽器語音合成播報回饋訊息。
-
-原有的 `mamba.py`、`alarm.py` 和 `timer.py` 是啟動後直接進入終端機互動迴圈的獨立程式，不能直接匯入網頁伺服器使用。因此網頁版在 `web_app.py` 提供相同的喚醒、LED、鬧鐘和倒數控制邏輯；語音辨識則由瀏覽器處理，再把辨識文字送到 Python API。
-
-在 Windows PowerShell 切換到此資料夾並完成上述套件安裝後，啟動服務：
-
-```powershell
-.\.venv\Scripts\python.exe web_app.py
-```
-
-服務啟動後，以 Chrome 或 Edge 開啟 <http://127.0.0.1:8000>。網頁語音控制由瀏覽器的 Web Speech API 處理，需允許瀏覽器使用麥克風；喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`。網頁會顯示目前是實體燈環或模擬模式。結束服務時，在執行中的終端機按 `Ctrl+C`。
-
+## Usage
+## Chanllenge
 ## 總結
 
 目前專案已具備聲控互動、音效回饋及 WS2812B 燈環控制；仍需依實物設定燈珠數量並測試整體語音輸入到硬體輸出的流程。
