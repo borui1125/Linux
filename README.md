@@ -26,13 +26,24 @@
 - Raspberry Pi CLI:GPIO輸出
 - Git/Github:版本控制
 ## Implementation Process
-`mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
-1. 使用實體麥克風與 `sounddevice` 錄音；偵測到語音結束後約 0.8 秒停止，最長錄音 4 秒。
-2. 將錄音交給 `SpeechRecognition`，呼叫 Google 語音辨識服務辨識繁體中文。
-3. 系統待機時等待「老大」作為喚醒詞。
-4. 喚醒後辨識「開燈」、「關燈」或「取消」等指令。
-5. 呼叫共用 LED 控制模組更新燈環及軟體狀態；喚醒、開燈及關燈時分別播放 `mp3/man.mp3`、`mp3/what.mp3` 及 `mp3/manbaout.mp3`。
+1. 建立樹莓派與 WS2812B LED 燈環硬體環境，設定燈珠數量與 GPIO 腳位。
+
+2. 封裝 Python LED 控制模組，支援實體燈環與模擬模式。
+
+3. 建立麥克風錄音與語音辨識流程，辨識「老人」、「開燈」及「關燈」指令。
+
+4. 透過本機 API 或 SSH Tunnel 將語音指令傳送至樹莓派控制 LED。
+
+5. 使用 sounddevice 與 soundfile 播放喚醒、開燈及關燈等音效。
+
+6. 建立網頁控制台，整合 LED、鬧鐘、倒數計時與語音控制功能。
+
+7. 串接 Open-Meteo 天氣 API，提供即時天氣與語音播報資訊。
+
+8. 使用 SQLite 實作好友密鑰、登入、權限管理與叫醒紀錄。
+
+9. 部署 HTTP／HTTPS、Nginx、防火牆及 Docker Compose 服務
 
 ## Knowledge from Lecture
 
