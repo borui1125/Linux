@@ -13,7 +13,7 @@
 (2)Google Speech Recognition：Python SpeechRecognition 套件呼叫
 (3)Open-Meteo API：取得埔里天氣資料
 (4)Web Speech API：SpeechRecognition：瀏覽器語音辨識
-## 系統架構
+
 ## Implementation Process
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
