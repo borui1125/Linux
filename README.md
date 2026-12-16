@@ -6,14 +6,14 @@
 <img width="350" height="269" alt="S__136888335_0" src="https://github.com/user-attachments/assets/1fe14116-5726-4311-9b5f-3fabe8596dc9" />
 <img width="350" height="269" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/297d33c1-3571-4d50-8967-d3373899dce9" />
 
-(1)燈罩
-(2)Raspberry pi 4
-(3)燈條*1
-(4)麵包版*1
-(5)杜邦線*3
-(6)可接線喇叭*1
-(7)可接線麥克風*1
-(8)USB轉接線*2
+燈罩
+Raspberry pi 4
+燈條*1
+麵包版*1
+杜邦線*3
+可接線喇叭*1
+可接線麥克風*1
+USB轉接線*2
 
 
 
