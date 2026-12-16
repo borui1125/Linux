@@ -121,6 +121,30 @@
       gap: 16px;
     }
 
+    .page-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .page-links a {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      color: var(--warm-light);
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: background-color var(--transition-smooth), border-color var(--transition-smooth);
+    }
+
+    .page-links a:hover {
+      background: rgba(232, 185, 109, 0.24);
+      border-color: var(--accent);
+    }
+
     .clock-chip {
       display: flex;
       align-items: center;
@@ -730,6 +754,10 @@
       </div>
 
       <div class="topbar-meta">
+        <nav class="page-links" aria-label="好友功能">
+          <a href="http://127.0.0.1:8001/">好友叫醒</a>
+          <a href="/friends">好友管理</a>
+        </nav>
         <section class="clock-chip" aria-labelledby="clock-heading">
           <h2 id="clock-heading">系統時間</h2>
           <p><strong id="clock">讀取中</strong></p>
@@ -1113,6 +1141,5 @@
       lampSvg.addEventListener("dblclick", () => applySwing(0));
     })();
   </script>
-  <p><a href="/friends">好友叫醒管理</a></p>
 </body>
 </html>
