@@ -3,18 +3,26 @@
 ## Concept Development 專案簡介
 在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，不只有老大磁性嗓音的聲音回饋，甚至還可以叫醒好友，鬧鐘、到計時多功能應用
 ## Implementation Resources 使用資源
-<img width="350" height="269" alt="S__136888335_0" src="https://github.com/user-attachments/assets/1fe14116-5726-4311-9b5f-3fabe8596dc9" />
-<img width="350" height="269" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/297d33c1-3571-4d50-8967-d3373899dce9" />
 
-燈罩/Raspberry pi 4/燈條*1/麵包版*1/杜邦線*3/可接線喇叭*1/可接線麥克風*1/USB轉接線*2
+- 燈罩
+- Raspberry Pi 4
+- 燈條 ×1
+- 麵包板 ×1
+- 杜邦線 ×3
+- 可接線喇叭 ×1
+- 可接線麥克風 ×1
+- USB 轉接線 ×2
+<img width="250" height="200" alt="S__136888335_0" src="https://github.com/user-attachments/assets/9a917945-3a14-4364-afcb-acefdaab00d4" />
+<img width="250" height="200" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/1c1ea02a-fac7-4edc-9221-225b0ef33a90" />
+
 
 ## Existing Library/Software
 
-1. Python
-2. Google Speech Recognition：Python SpeechRecognition 套件呼叫
-3. Open-Meteo API：取得埔里天氣資料
-4. Web Speech API：瀏覽器語音辨識
-5. Raspberry Pi CLI
+- Python
+- Google Speech Recognition：Python SpeechRecognition 套件呼叫
+- Open-Meteo API：取得埔里天氣資料
+- Web Speech API：瀏覽器語音辨識
+- Raspberry Pi CLI:GPIO輸出
 ## Implementation Process
 `mamba.py` 與 `mamba_system.py` 的主要流程如下：
 
