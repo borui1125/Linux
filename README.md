@@ -6,7 +6,7 @@
 <img width="350" height="269" alt="S__136888335_0" src="https://github.com/user-attachments/assets/1fe14116-5726-4311-9b5f-3fabe8596dc9" />
 <img width="350" height="269" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/297d33c1-3571-4d50-8967-d3373899dce9" />
 
-燈罩
+燈罩/
 Raspberry pi 4
 燈條*1
 麵包版*1
