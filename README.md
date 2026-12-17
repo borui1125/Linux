@@ -4,7 +4,7 @@
 在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，不只有老大磁性嗓音的聲音回饋，甚至還可以叫醒好友，鬧鐘、到計時多功能應用
 ## Implementation Resources 使用資源
 
-- 燈罩
+- 自製燈罩
 - Raspberry Pi 4
 - 燈條 ×1
 - 麵包板 ×1
@@ -14,6 +14,8 @@
 - USB 轉接線 ×2
 <img width="250" height="200" alt="S__136888335_0" src="https://github.com/user-attachments/assets/9a917945-3a14-4364-afcb-acefdaab00d4" />
 <img width="250" height="200" alt="螢幕擷取畫面 2026-12-16 144159" src="https://github.com/user-attachments/assets/1c1ea02a-fac7-4edc-9221-225b0ef33a90" />
+<img width="250" height="200" alt="螢幕擷取畫面 2026-12-17 164908" src="https://github.com/user-attachments/assets/e5af18a6-c3c7-4ac5-9761-1a2b668549f5" />
+
 
 
 ## Existing Library/Software
