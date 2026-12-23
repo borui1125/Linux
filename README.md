@@ -152,9 +152,8 @@ $env:MAMBA_LED_API_URL = "http://127.0.0.1:8765/api/led"
 - 倒數計時器
 - 好友叫醒:可遠端控制好友聲控燈，隨時叫醒不怕遲到
 - 天氣播報
- <img width="1268" height="517" alt="螢幕擷取畫面 2026-12-16 151952" src="https://github.com/user-attachments/assets/9afcb7bb-6b2b-47c6-ab8e-5200692f358a" />
+ <img width="977" height="697" alt="messageImage_1797579794481" src="https://github.com/user-attachments/assets/0251aef7-5c0b-4756-9e24-f502b1d5d1f4" />
 
-## Chanllenge
 ## Job Assignment
 | 組員 | 工作內容 |
 |-------|-------|
