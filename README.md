@@ -3,7 +3,8 @@
 ## Concept Development 專案簡介
 在每個平常的夜晚，你是否覺得孤單寂寞又寒冷，覺得室內燈光枯燥乏味，我們的勞大聲控燈來"照"你，不只有老大磁性嗓音的聲音回饋，甚至還可以叫醒好友，鬧鐘、到計時多功能應用
 ## System Architructure 系統架構
-<img width="977" height="697" alt="messageImage_1797579794481" src="https://github.com/user-attachments/assets/75a084a1-53e2-4759-b135-12bc61740b6e" />
+<img width="1800" height="2250" alt="下載" src="https://github.com/user-attachments/assets/8e2471d8-bd68-485c-9f7f-fd50332969d8" />
+
 
 ## Implementation Resources 使用資源
 
